@@ -1,5 +1,11 @@
 # Federation (server-to-server)
 
+![section](https://img.shields.io/badge/section-subsystem-2f9e44)
+
+[← Wiki Home](Home)
+
+---
+
 Multiple brew-server instances can be linked together so calls, SDS and
 subscriber/group registrations reach a remote site's Basestations and mobile
 stations -- e.g. a chain (A-B-C) or a star (a hub with several spokes). A peer

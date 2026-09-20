@@ -1,5 +1,11 @@
 # Private/simplex routing (experimental)
 
+![section](https://img.shields.io/badge/section-routing-5c6bc0) ![status](https://img.shields.io/badge/status-experimental-e8a33d)
+
+[← Wiki Home](Home)
+
+---
+
 The following Brew call states are recognized and routed by call UUID:
 
 - 4 SETUP_REQUEST
@@ -22,4 +28,4 @@ If the destination ISSI is *not* a registered subscriber, the call is offered to
 
 **Codec for a Brew->SIP call.** The transcoder for a Brew-originated leg is *not* started when the `INVITE` is sent — it's started once the SIP peer's `200 OK` actually arrives, using whichever of PCMU/PCMA that answer's own SDP picked (`BrewBridge::start_pending_media`, called from `on_sip_response`'s `200` case), not a guess made before the peer had even answered. Starting the transcoder early at a fixed assumption produced garbled audio in one direction and effectively nothing intelligible in the other whenever the peer answered PCMA instead of PCMU — the same bug the earlier "optimistic answer" note used to describe. The `RtpLeg` for this call, its Brew-side receive channel, and its target list are held in `BridgedLeg::pending_media` until the answer arrives; the leg's remote RTP address is also set explicitly from the answer's SDP at that point (`c=`/`m=audio`), rather than relying only on symmetric-RTP latching from the first inbound packet — the latter still applies as a fallback/NAT-safety net, but no longer as the *only* way this leg learns where to send audio.
 
-Because current upstream Basestation does not yet expose a complete private-call Brew command path, this feature should be considered server-ready/experimental rather than end-to-end validated.
+> ⚠️ **Experimental.** Because current upstream Basestation does not yet expose a complete private-call Brew command path, this feature should be considered server-ready/experimental rather than end-to-end validated.

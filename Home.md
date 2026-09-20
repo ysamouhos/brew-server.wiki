@@ -1,35 +1,48 @@
 # brew-server wiki
 
-Configuration and feature documentation, one page per section/function. For
-what's new in each release see [CHANGELOG.md](https://github.com/ysamouhos/brew-server/blob/testing/CHANGELOG.md); for how to
-build/run the server see the top-level [README.md](https://github.com/ysamouhos/brew-server/blob/testing/README.md).
+![build](https://img.shields.io/badge/docs-wiki-2c7fb8) ![status](https://img.shields.io/badge/project-experimental-e8a33d)
+
+Configuration and feature documentation, one page per section/function.
+
+📋 **What's new in each release:** [CHANGELOG.md](https://github.com/ysamouhos/brew-server/blob/testing/CHANGELOG.md)
+🚀 **How to build/run the server:** [README.md](https://github.com/ysamouhos/brew-server/blob/testing/README.md)
+
+---
 
 ## Getting started
 
-- [Compatibility note](Compatibility-Note.md) — current limitations vs. the Brew spec
-- [Configuration](Configuration.md) — core `brew-server.toml` settings
-- [TLS](TLS.md) — native HTTPS/WSS termination
-- [Basestation side](Basestation-Setup.md) — pointing a Basestation at this server
-- [Protocol version negotiation](Protocol-Version-Negotiation.md) — Brew v0/v1
+| Page | What's in it |
+|---|---|
+| [Compatibility note](Compatibility-Note) | Current limitations vs. the Brew spec |
+| [Configuration](Configuration) | Core `brew-server.toml` settings |
+| [TLS](TLS) | Native HTTPS/WSS termination |
+| [Basestation side](Basestation-Setup) | Pointing a Basestation at this server |
+| [Protocol version negotiation](Protocol-Version-Negotiation) | Brew v0/v1 |
 
 ## Call and message routing
 
-- [SDS routing](SDS-Routing.md)
-- [Group priority / pre-emption](Group-Priority.md)
-- [Private/simplex routing](Private-Simplex-Routing.md) (experimental)
-- [Troubleshooting](Troubleshooting.md) — registered but no inter-BS calls
+| Page | What's in it |
+|---|---|
+| [SDS routing](SDS-Routing) | `SHORT_TRANSFER`/`SDS_TRANSFER`/`SDS_REPORT` flow |
+| [Group priority / pre-emption](Group-Priority) | Floor pre-emption rules |
+| [Private/simplex routing](Private-Simplex-Routing) ⚠️ *experimental* | Private-call state machine, Brew↔SIP handoff |
+| [Troubleshooting](Troubleshooting) | Registered but no inter-BS calls |
 
 ## Optional subsystems
 
-- [Basestation Telemetry](Basestation-Telemetry.md) (experimental)
-- [Basestation Control](Basestation-Control.md) (experimental)
-- [SIP / VoIP](SIP-VoIP.md)
-- [Federation](Federation.md) — server-to-server linking
-- [Basestation locations](Basestation-Locations.md) — map markers
-- [APRS](APRS.md) — forward MS positions to APRS-IS
-- [Persistent history](Persistent-History.md) — the `[storage]` log and `brew-history` tool
+| Page | What's in it |
+|---|---|
+| [Basestation Telemetry](Basestation-Telemetry) ⚠️ *experimental* | RF/DSP health, SDS log, emergency alarms |
+| [Basestation Control](Basestation-Control) ⚠️ *experimental* | Kick MS, DGNA, live SDS, restart/stop |
+| [SIP / VoIP](SIP-VoIP) | Extensions, trunks, voice routes, ACELP↔G.711 |
+| [Federation](Federation) | Server-to-server linking |
+| [Basestation locations](Basestation-Locations) | Fixed map markers |
+| [APRS](APRS) | Forward MS positions to APRS-IS |
+| [Persistent history](Persistent-History) | The `[storage]` log and `brew-history` tool |
 
 ## Operations
 
-- [Web monitoring dashboard](Dashboard.md)
-- [Security](Security.md) — scope, auth, what this server is not
+| Page | What's in it |
+|---|---|
+| [Web monitoring dashboard](Dashboard) | Live pages, position mapping, auth/HTTPS |
+| [Security](Security) | Scope, auth, what this server is not |

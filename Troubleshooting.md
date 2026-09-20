@@ -1,5 +1,11 @@
 # Basestation connected/registered but no inter-BS calls
 
+![section](https://img.shields.io/badge/section-troubleshooting-8a8a8a)
+
+[← Wiki Home](Home)
+
+---
+
 A subscriber `REGISTER` is not the same thing as a talk-group `AFFILIATE`. If the
 server log contains `subscriber registered` but no `subscriber affiliated ... gssi=...`,
 there is no affiliation table to route by. v0.2.1 therefore defaults

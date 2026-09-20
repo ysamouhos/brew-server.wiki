@@ -1,5 +1,11 @@
 # SIP / VoIP
 
+![section](https://img.shields.io/badge/section-subsystem-2f9e44)
+
+[← Wiki Home](Home)
+
+---
+
 This build adds a **SIP subsystem** alongside the Brew/TETRA core. It lets SIP
 clients and SIP trunks connect, and bridges voice between SIP and the TETRA side
 (brew mobile clients and basestation mobile stations). It is off by default;

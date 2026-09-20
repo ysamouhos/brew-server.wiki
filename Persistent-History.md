@@ -1,5 +1,11 @@
 # Persistent history
 
+![section](https://img.shields.io/badge/section-storage-8a8a8a)
+
+[← Wiki Home](Home)
+
+---
+
 Completed calls and SDS are written to an append-only binary log (`bincode`-framed,
 crash-safe on read) and replayed on startup, so call/SDS history and counters
 survive restarts. Configured under `[storage]`:

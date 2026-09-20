@@ -1,5 +1,11 @@
 # Basestation Control (experimental)
 
+![section](https://img.shields.io/badge/section-subsystem-2f9e44) ![status](https://img.shields.io/badge/status-experimental-e8a33d)
+
+[← Wiki Home](Home)
+
+---
+
 The **Control** channel is the bidirectional counterpart to Telemetry: the BTS
 still initiates the WebSocket connection (subprotocol `bluestation-control-v1`),
 but once connected an operator can push commands down it (kick a subscriber,
@@ -29,5 +35,4 @@ confirmation client-side, since they end the BTS process). `SendSds` /
 `SendRawSdsType4` / `TestCmdB` take a raw hex-encoded payload — this server
 does not encode SDS-TL PDUs for you.
 
-Like Telemetry, this is reverse-engineered from Basestation v0.4.0 source;
-re-verify against your deployed version.
+> ⚠️ **Reverse-engineered**, like Telemetry: from Basestation v0.4.0 source. Re-verify against your deployed version.

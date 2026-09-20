@@ -1,5 +1,11 @@
 # TLS
 
+![section](https://img.shields.io/badge/section-security-b8562c)
+
+[← Wiki Home](Home)
+
+---
+
 Brew can terminate TLS natively so Basestations connect over `wss://` / `https://` without a reverse proxy. Enable it in `[tls]`:
 
 ```toml

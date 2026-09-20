@@ -1,5 +1,11 @@
 # Basestation locations
 
+![section](https://img.shields.io/badge/section-dashboard-6b4fbb)
+
+[← Wiki Home](Home)
+
+---
+
 `[bts_locations]` gives each Basestation a fixed marker on the `/map`
 dashboard page, distinct from the mobile-station position markers that come
 from decoded LIP beacons:

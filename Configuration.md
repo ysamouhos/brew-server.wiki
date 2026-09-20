@@ -1,5 +1,11 @@
 # Configuration
 
+![section](https://img.shields.io/badge/section-core-2c7fb8)
+
+[← Wiki Home](Home)
+
+---
+
 `brew-server.toml`:
 
 The configuration file is **watched while the server runs**: when it changes,

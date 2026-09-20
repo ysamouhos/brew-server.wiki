@@ -1,5 +1,11 @@
 # Group priority / pre-emption
 
+![section](https://img.shields.io/badge/section-routing-5c6bc0)
+
+[← Wiki Home](Home)
+
+---
+
 By default a higher numeric priority wins (`higher_priority_number_wins = true`). If TG 91 currently has priority 3 and another cell starts TG 91 at priority 7, the server:
 
 1. Generates `GROUP_IDLE` for the displaced call UUID using `preempt_cause`.

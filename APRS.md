@@ -1,5 +1,11 @@
 # APRS
 
+![section](https://img.shields.io/badge/section-subsystem-2f9e44)
+
+[← Wiki Home](Home)
+
+---
+
 Decoded mobile-station LIP positions (the same fixes plotted on the
 dashboard's `/map`) can also be forwarded to APRS-IS. Configure `[aprs]`:
 

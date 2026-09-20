@@ -1,5 +1,11 @@
 # Basestation Telemetry (experimental)
 
+![section](https://img.shields.io/badge/section-subsystem-2f9e44) ![status](https://img.shields.io/badge/status-experimental-e8a33d)
+
+[← Wiki Home](Home)
+
+---
+
 In addition to the Brew link, Basestation-based Basestations can optionally push a
 one-way **Telemetry** stream (registrations, calls with carrier/timeslot, RF/DSP
 quality, SDR/host health, SDS log, emergency alarms) over a second, BTS-initiated
@@ -29,5 +35,4 @@ Connected stations, their health, active calls (with carrier + timeslot), RF
 quality, and telemetry-sourced SDS traffic appear on the [dashboard](Dashboard.md).
 Active emergency alarms are surfaced as a banner at the top of the page.
 
-Reverse-engineered from Basestation v0.4.0 source, not a published spec —
-re-verify against whatever Basestation version you actually deploy.
+> ⚠️ **Reverse-engineered** from Basestation v0.4.0 source, not a published spec — re-verify against whatever Basestation version you actually deploy.

@@ -1,5 +1,11 @@
 # Basestation side
 
+![section](https://img.shields.io/badge/section-setup-2c7fb8)
+
+[← Wiki Home](Home)
+
+---
+
 Configure each Basestation's Brew transport to point at the server host/port, use endpoint `/brew` (or `/brew/`), subprotocol `brew`, and set the matching Digest username/password. With Digest credentials configured, current Basestation performs:
 
 1. `GET /brew/` without credentials.

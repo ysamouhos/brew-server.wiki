@@ -1,5 +1,11 @@
 # Web monitoring dashboard
 
+![section](https://img.shields.io/badge/section-operations-6b4fbb)
+
+[← Wiki Home](Home)
+
+---
+
 This build includes a zero-setup live dashboard. It now runs on its **own
 listener/port**, separate from the Brew API, configured in `[dashboard]`
 (default `0.0.0.0:9003`, enabled by default):

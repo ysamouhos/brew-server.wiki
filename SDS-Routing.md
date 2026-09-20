@@ -1,5 +1,11 @@
 # SDS routing
 
+![section](https://img.shields.io/badge/section-routing-5c6bc0)
+
+[← Wiki Home](Home)
+
+---
+
 Basestation sends SDS as two Brew packets with the same UUID:
 
 ```text

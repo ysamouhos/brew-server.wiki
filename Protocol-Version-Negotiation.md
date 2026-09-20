@@ -1,5 +1,11 @@
 # Protocol version negotiation
 
+![section](https://img.shields.io/badge/section-protocol-2c7fb8)
+
+[← Wiki Home](Home)
+
+---
+
 The server implements **Brew protocol version 1**. Clients may advertise the
 version they speak with an `X-Brew-Version` header on the discovery `GET`:
 
