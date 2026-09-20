@@ -1,0 +1,74 @@
+<style>
+.bw{max-width:880px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bw-nav{margin:0 0 18px;font-size:13px}
+.bw-nav a{color:#57606a;text-decoration:none;font-weight:600}
+.bw-nav a:hover{text-decoration:underline}
+.bw h1{font-size:28px;margin:0 0 18px;padding-bottom:10px;border-bottom:2px solid #2c7fb8;color:#0d1826}
+.bw h2{font-size:19px;margin:34px 0 12px;padding:4px 0 4px 12px;border-left:4px solid #2c7fb8;color:#0d1826}
+.bw h3{font-size:16px;margin:24px 0 8px;color:#1d4a66}
+.bw p{line-height:1.65;font-size:15px;color:#24292f;margin:12px 0}
+.bw ul,.bw ol{line-height:1.75;font-size:15px;color:#24292f;padding-left:26px}
+.bw li{margin:4px 0}
+.bw code{background:#eef2f7;color:#af1f5c;padding:2px 6px;border-radius:5px;font-family:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;font-size:13px}
+.bw pre{background:#0d1826;color:#e7edf5;padding:16px 18px;border-radius:10px;overflow-x:auto;border:1px solid #203047;margin:16px 0}
+.bw pre code{background:none;color:#e7edf5;padding:0;font-size:13px;line-height:1.6;border-radius:0}
+.bw a{color:#0969da;text-decoration:none}
+.bw a:hover{text-decoration:underline}
+.bw-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#173822;color:#52d273;border:1px solid #245c37;border-radius:99px;padding:3px 10px;margin-left:10px;vertical-align:middle}
+</style>
+<div class="bw">
+<div class="bw-nav"><a href="Home">&larr; Wiki Home</a> &nbsp;&middot;&nbsp; <a href="https://github.com/ysamouhos/brew-server">brew-server repo</a></div>
+<h1 id="web-monitoring-dashboard">Web monitoring dashboard</h1>
+<p>This build includes a zero-setup live dashboard. It now runs on its <strong>own listener/port</strong>, separate from the Brew API, configured in <code>[dashboard]</code> (default <code>0.0.0.0:9003</code>, enabled by default):</p>
+<pre><code class="language-toml">[dashboard]
+enabled = true
+listen = &quot;0.0.0.0:9003&quot;
+realm = &quot;brew-server-dashboard&quot;
+
+[dashboard.users]
+# &quot;admin&quot; = &quot;change-me-dashboard&quot;
+
+[dashboard.tls]
+enabled = false</code></pre>
+<ul>
+<li>Dashboard: <code>http://&lt;server&gt;:9003/</code></li>
+<li>MS map (linked from the dashboard): <code>/map</code> — plots decoded MS positions; JSON at <code>/api/positions</code></li>
+<li><strong>Live connections</strong> (linked from the dashboard): <code>/connections</code> — who is connected/registered <em>right now</em>: Brew connections (Basestations, direct Terminal/mobile clients, and federation peer links, with remote address and how long they've been connected), registered subscribers (every ISSI in <code>inner.subscribers</code> — whether registered by a Terminal-mode MS, on its behalf by a Basestation, or reachable through a federation peer — tagged with which of those it came via), and SIP registrations/trunks. JSON at <code>/api/connections</code>. This is a live snapshot, distinct from <code>/registrations</code> (see the log pages below), which is a historical event log.</li>
+<li>Log pages (linked from the dashboard): <code>/calls</code> (recent calls, 10/page), <code>/sds</code> (recent SDS, 10/page), <code>/telemetry-sds</code> (telemetry SDS log, 5/page), <code>/registrations</code> (register/deregister/timeout event log)</li>
+<li>JSON snapshot: <code>/api/status</code></li>
+<li>Live event WebSocket: <code>/api/live</code></li>
+<li>Basestation telemetry snapshot: <code>/api/telemetry</code> (empty unless the <code>[telemetry]</code> listener is enabled)</li>
+<li>Basestation control: <code>/api/control</code> (connected station IDs) and <code>/api/control/{id}</code> (POST a command; empty/404 unless <code>[control]</code> is enabled)</li>
+</ul>
+<p>All dashboard routes sit behind optional HTTP <strong>Basic</strong> auth: add entries to <code>[dashboard.users]</code> to require a username/password (an empty table leaves it open). Set <code>[dashboard.tls]</code> to serve the dashboard over HTTPS/WSS. The Brew API listener (<code>listen</code>, normally <code>:9000</code>) now serves only <code>/brew</code> and <code>/healthz</code> — the dashboard is no longer mounted there.</p>
+<h3 id="position-mapping">Position mapping</h3>
+<p>The <code>/map</code> page plots the latest known position of each mobile station, from two sources, both decoded on the Brew SDS channel (<code>handle_sds_transfer</code>) — the SDS that Basestation relays for delivery, not the lossy telemetry <code>SdsLog</code>:</p>
+<ul>
+<li><strong>Binary TETRA LIP</strong> (ETSI TS 100 392-18) short location reports, SDS protocol id <code>0x0A</code>. The frame is scanned for the <code>0x0A</code> PID and the bit-packed PDU is decoded: 2-bit PDU type (0 = short report), 2-bit time-elapsed, 25-bit signed longitude (<code>raw * 360 / 2^25</code>), 24-bit signed latitude (<code>raw * 180 / 2^24</code>). Verified against a live beacon <code>0a 01 0e 62 39 b0 43 9a ff e0 20</code> → 37.9920 N, 23.7642 E.</li>
+<li><strong>Textual beacons</strong> — an APRS string (<code>4426.12N/02606.55E</code>), decimal degrees (<code>44.4353, 26.1092</code>), or a Maidenhead locator (<code>KN34bk</code>) — parsed from any ASCII in the SDS body.</li>
+</ul>
+<p>The decoded fix is stored per subscriber ISSI (attributed via the SDS route's source ISSI) and served at <code>/api/positions</code>. <strong>No Basestation change is required.</strong> Position-beacon SDS rows are also labelled in the Telemetry SDS Log.</p>
+<p>Note: this depends on the SDS (with its LIP payload) being relayed over the Brew channel to a registered destination. A temporary <code>debug</code>-level log (<code>SDS_TRANSFER raw frame</code>) dumps each frame's hex to confirm the payload offset against live traffic; enable it with <code>RUST_LOG=brew_server=debug</code> and remove the line once positions are confirmed on the map.</p>
+<h3 id="dashboard-authentication-and-https">Dashboard authentication and HTTPS</h3>
+<p>The shipped <code>brew-server.toml</code> enables both. Set a real password and point the TLS block at a certificate/key pair:</p>
+<pre><code class="language-toml">[dashboard]
+enabled = true
+listen = &quot;0.0.0.0:9003&quot;
+realm = &quot;brew-server-dashboard&quot;
+
+[dashboard.users]
+&quot;admin&quot; = &quot;change-me-dashboard&quot;
+
+[dashboard.tls]
+enabled = true
+cert_path = &quot;tls/dashboard-cert.pem&quot;
+key_path = &quot;tls/dashboard-key.pem&quot;</code></pre>
+<p>Generate a self-signed cert for lab use (browsers will warn on the self-signed CA; use a real cert in production):</p>
+<pre><code class="language-bash">mkdir -p tls
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+  -keyout tls/dashboard-key.pem -out tls/dashboard-cert.pem \
+  -subj &quot;/CN=brew-server-dashboard&quot; \
+  -addext &quot;subjectAltName=DNS:localhost,IP:127.0.0.1&quot;</code></pre>
+<p>With TLS on, reach the dashboard at <code>https://&lt;server&gt;:9003/</code> and the live socket over <code>wss://</code>. Because Basic auth transmits credentials as reversible base64, only enable <code>[dashboard.users]</code> together with TLS (or behind a trusted network); do not run auth over plain HTTP in production. <code>cert_path</code> is a PEM chain (leaf first) and <code>key_path</code> the matching PKCS#8/RSA key, same format as the Brew <code>[tls]</code> block.</p>
+<p>The dashboard shows connected Basestations, registered subscribers, groups, and active/live group and private calls with durations and voice-frame counts. The <strong>Basestations</strong> count reflects only <code>Basestation</code>-mode connections (actual Basestation gateways); a <code>Terminal</code>-mode connection (a mobile station registering directly over the Brew protocol) is not a Basestation and is excluded from this count — it is counted instead by <strong>Subscribers</strong>. The <strong>Subscribers</strong> count reflects only <code>Terminal</code>-mode registrations (actual mobile stations); a <code>Basestation</code> (Basestation gateway) can also hold a subscriber registration on a client's behalf, but is not itself an MS and is excluded from this count. Recent calls, recent SDS, and the telemetry SDS log have moved to their own paginated pages, linked from the "Logs" panel (<code>/calls</code>, <code>/sds</code>, <code>/telemetry-sds</code>). When the Basestation Telemetry channel is enabled, it also shows per-station health, active calls with <strong>carrier + timeslot</strong>, a small per-carrier <strong>TS1-TS4 timeslot occupancy grid</strong> (busy vs. available), RF quality, and a <strong>Registered Subscribers</strong> panel listing which ISSIs are registered on each station; active emergency alarms appear as a banner — see <a href="Basestation-Telemetry">Basestation Telemetry</a>, which is where the carrier-timeslot data comes from. A <strong>Mobile Station Registrations</strong> log (<code>/registrations</code>, linked from both the "Logs" panel and the Registered Subscribers panel) lists individual registration lifecycle events — register, deregister, and timeout-drop — across all connected Basestations, newest first, so registration churn (a subscriber repeatedly registering/dropping) is visible over time rather than only as the current registered set. It also includes register/deregister events seen directly on the Brew protocol channel (a <code>Terminal</code>-mode client registering/deregistering an ISSI with this server, independent of any Basestation), tagged with the source <code>brew</code> so they're told apart from Basestation-reported events. This log is a rolling in-memory buffer (last 50 events per source) and is not persisted across restarts. When Control is enabled, each connected station gets a command panel (Kick MS, DGNA, live SDS, clear emergency, restart/shutdown) — see <a href="Basestation-Control">Basestation Control</a>. Live per-station state (health, active calls, RF quality, registrations, the registration event log) is in-memory and resets when the BTS's telemetry/control connection restarts; calls, SDS, and the Telemetry SDS Log survive a server restart when <code>[storage]</code> is enabled (see <a href="Persistent-History">Persistent history</a>).</p>
+</div>

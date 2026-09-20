@@ -1,0 +1,30 @@
+<style>
+.bw{max-width:880px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bw-nav{margin:0 0 18px;font-size:13px}
+.bw-nav a{color:#57606a;text-decoration:none;font-weight:600}
+.bw-nav a:hover{text-decoration:underline}
+.bw h1{font-size:28px;margin:0 0 18px;padding-bottom:10px;border-bottom:2px solid #2c7fb8;color:#0d1826}
+.bw h2{font-size:19px;margin:34px 0 12px;padding:4px 0 4px 12px;border-left:4px solid #2c7fb8;color:#0d1826}
+.bw h3{font-size:16px;margin:24px 0 8px;color:#1d4a66}
+.bw p{line-height:1.65;font-size:15px;color:#24292f;margin:12px 0}
+.bw ul,.bw ol{line-height:1.75;font-size:15px;color:#24292f;padding-left:26px}
+.bw li{margin:4px 0}
+.bw code{background:#eef2f7;color:#af1f5c;padding:2px 6px;border-radius:5px;font-family:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;font-size:13px}
+.bw pre{background:#0d1826;color:#e7edf5;padding:16px 18px;border-radius:10px;overflow-x:auto;border:1px solid #203047;margin:16px 0}
+.bw pre code{background:none;color:#e7edf5;padding:0;font-size:13px;line-height:1.6;border-radius:0}
+.bw a{color:#0969da;text-decoration:none}
+.bw a:hover{text-decoration:underline}
+.bw-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#173822;color:#52d273;border:1px solid #245c37;border-radius:99px;padding:3px 10px;margin-left:10px;vertical-align:middle}
+</style>
+<div class="bw">
+<div class="bw-nav"><a href="Home">&larr; Wiki Home</a> &nbsp;&middot;&nbsp; <a href="https://github.com/ysamouhos/brew-server">brew-server repo</a></div>
+<h1 id="protocol-version-negotiation">Protocol version negotiation</h1>
+<p>The server implements <strong>Brew protocol version 1</strong>. Clients may advertise the version they speak with an <code>X-Brew-Version</code> header on the discovery <code>GET</code>:</p>
+<ul>
+<li>A matching (or lower, still-supported) version is accepted; the server echoes <code>X-Brew-Version</code> on the <code>200</code> response.</li>
+<li>An unsupported version gets <code>426 Upgrade Required</code>.</li>
+<li>A <strong>missing</strong> header is accepted for backward compatibility, and the version is then determined per connection from the message stream.</li>
+</ul>
+<p>Because the WebSocket handshake itself carries no version header, the version is a <strong>per-connection</strong> property that starts at v0 and is <em>promoted lazily</em> to v1 the first time a v1-shaped call-control message (one carrying the <code>mnemonic[34]</code> tail) is observed. This mirrors how Basestation resolves the version and is logged once per connection (<code>Brew connection version promoted from message content</code>). If a Basestation reports it stays on v0, that is a client-side choice; the server interoperates correctly at both v0 and v1.</p>
+<p>The v1 additions this server understands are the SS-TPI talking-party <code>mnemonic[34]</code> on <code>GROUP_TX</code> and <code>SETUP_REQUEST</code> (decoded per ETSI EN 300 392-9, 8-bit and 7-bit packed alphabets), and the <code>X-Brew-Mode</code> header (<code>Terminal</code>/<code>Basestation</code>), tracked per client so terminals can be excluded from registration pushes.</p>
+</div>

@@ -1,0 +1,61 @@
+<style>
+.bw{max-width:880px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bw-nav{margin:0 0 18px;font-size:13px}
+.bw-nav a{color:#57606a;text-decoration:none;font-weight:600}
+.bw-nav a:hover{text-decoration:underline}
+.bw h1{font-size:28px;margin:0 0 18px;padding-bottom:10px;border-bottom:2px solid #2c7fb8;color:#0d1826}
+.bw h2{font-size:19px;margin:34px 0 12px;padding:4px 0 4px 12px;border-left:4px solid #2c7fb8;color:#0d1826}
+.bw h3{font-size:16px;margin:24px 0 8px;color:#1d4a66}
+.bw p{line-height:1.65;font-size:15px;color:#24292f;margin:12px 0}
+.bw ul,.bw ol{line-height:1.75;font-size:15px;color:#24292f;padding-left:26px}
+.bw li{margin:4px 0}
+.bw code{background:#eef2f7;color:#af1f5c;padding:2px 6px;border-radius:5px;font-family:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;font-size:13px}
+.bw pre{background:#0d1826;color:#e7edf5;padding:16px 18px;border-radius:10px;overflow-x:auto;border:1px solid #203047;margin:16px 0}
+.bw pre code{background:none;color:#e7edf5;padding:0;font-size:13px;line-height:1.6;border-radius:0}
+.bw a{color:#0969da;text-decoration:none}
+.bw a:hover{text-decoration:underline}
+.bw-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#173822;color:#52d273;border:1px solid #245c37;border-radius:99px;padding:3px 10px;margin-left:10px;vertical-align:middle}
+</style>
+<div class="bw">
+<div class="bw-nav"><a href="Home">&larr; Wiki Home</a> &nbsp;&middot;&nbsp; <a href="https://github.com/ysamouhos/brew-server">brew-server repo</a></div>
+<h1 id="configuration">Configuration</h1>
+<p><code>brew-server.toml</code>:</p>
+<p>The configuration file is <strong>watched while the server runs</strong>: when it changes, the server validates the new file and, if it parses, <strong>restarts the whole process</strong> (re-executing itself with the same arguments) so the new configuration takes effect from a clean state — all listeners rebind and in-memory state is rebuilt. Changes are detected within a couple of seconds. A malformed edit is logged and ignored (no restart), so a bad edit can't drop the server into a crash loop. Because the reload is a full process restart, run under a supervisor (systemd, Docker <code>restart:</code> policy, etc.) as normal; active connections are dropped and clients reconnect.</p>
+<pre><code class="language-toml">listen = &quot;0.0.0.0:9000&quot;
+websocket_path = &quot;/brew/&quot;
+websocket_subprotocol = &quot;brew&quot;
+route_without_affiliations = true
+allow_multiple_calls_per_group = true
+higher_priority_number_wins = true
+preempt_cause = 1
+max_call_duration_seconds = 14400 # force-end a Brew call (station or SIP-bridged) past this; 0 disables
+
+[tls]
+enabled = false
+cert_path = &quot;/etc/brew-server/tls/cert.pem&quot;
+key_path = &quot;/etc/brew-server/tls/key.pem&quot;
+
+[auth]
+enabled = true
+realm = &quot;brew-server&quot;
+session_ttl_seconds = 300
+
+[auth.users]
+# Brew usernames must be numeric, max 7 digits.
+&quot;1000001&quot; = &quot;change-me-bs1&quot;
+&quot;1000002&quot; = &quot;change-me-bs2&quot;
+
+[dashboard]
+enabled = true
+listen = &quot;0.0.0.0:9003&quot;
+realm = &quot;brew-server-dashboard&quot;
+
+[dashboard.users]
+&quot;admin&quot; = &quot;change-me-dashboard&quot;
+
+[dashboard.tls]
+enabled = true
+cert_path = &quot;tls/dashboard-cert.pem&quot;
+key_path = &quot;tls/dashboard-key.pem&quot;</code></pre>
+<p>The <code>[dashboard]</code> block controls the monitoring UI on its own port, separate from the Brew API above — see <a href="Dashboard">Web monitoring dashboard</a> for auth and TLS details. Use a different username/password for each Basestation. The Brew username is an HTTP Digest identity that must be <strong>numeric and at most 7 digits</strong> (a connection presenting a longer or non-numeric username is refused); it does not have to equal a radio ISSI, though a numeric site identity is convenient.</p>
+</div>
