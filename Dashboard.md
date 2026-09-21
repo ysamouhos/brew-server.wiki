@@ -74,6 +74,19 @@ authenticated user can reach settings). The Settings nav link is hidden
 client-side for non-admin users too (`/api/whoami`), but that's UI
 convenience only — the real enforcement is server-side.
 
+### Logged-in user and logout
+
+Every page's header shows the authenticated username next to the "Live"
+status indicator, with a Logout button beside it. Both stay hidden when
+there's no credential (auth disabled, or the browser hasn't sent one yet).
+
+HTTP Basic auth has no real server-side session to end, so Logout uses the
+standard best-effort trick for it: it navigates to the current page with a
+bogus embedded credential (`//logout:<timestamp>@host/path`), which makes
+the browser discard its cached valid credentials and re-prompt on the next
+request. This is a client-side workaround, not something the server
+enforces — closing the browser (or its credential cache) also "logs out".
+
 ### Position mapping
 
 The `/map` page plots the latest known position of each mobile station, from two
