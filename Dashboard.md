@@ -51,6 +51,29 @@ open). Set `[dashboard.tls]` to serve the dashboard over HTTPS/WSS. The Brew API
 listener (`listen`, normally `:9000`) now serves only `/brew` and `/healthz` —
 the dashboard is no longer mounted there.
 
+### Privileged (admin) users
+
+By default every user in `[dashboard.users]` can do everything, including
+editing server config on `/settings`. Set `[dashboard].admins` to a list of
+usernames (a subset of `[dashboard.users]`'s keys) to split that off: only
+listed users can view or edit `/settings` and its `/api/config/*` endpoints
+(a plain `403`, not a hidden page, for anyone else who tries); every other
+authenticated user still gets full read access to the rest of the dashboard.
+
+```toml
+[dashboard]
+admins = ["admin"]
+
+[dashboard.users]
+"admin" = "change-me-admin"
+"viewer" = "change-me-viewer"
+```
+
+Leaving `admins` empty keeps the original all-or-nothing behavior (any
+authenticated user can reach settings). The Settings nav link is hidden
+client-side for non-admin users too (`/api/whoami`), but that's UI
+convenience only — the real enforcement is server-side.
+
 ### Position mapping
 
 The `/map` page plots the latest known position of each mobile station, from two
