@@ -27,6 +27,7 @@ allow_multiple_calls_per_group = true
 higher_priority_number_wins = true
 preempt_cause = 1
 max_call_duration_seconds = 14400 # force-end a Brew call (station or SIP-bridged) past this; 0 disables
+call_inactivity_timeout_seconds = 60 # end a Brew/SIP call with no media (voice frames / RTP) for this long, e.g. lost GROUP_IDLE or BYE; 0 disables
 
 [tls]
 enabled = false

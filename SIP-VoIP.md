@@ -21,6 +21,7 @@ rtp_port_max = 17000
 realm = "brew-server"
 registration_ttl_seconds = 3600
 max_call_duration_seconds = 14400 # force-end a SIP call (and its Brew leg, if bridged) past this; 0 disables
+# call_inactivity_timeout_seconds (top-level, default 60) also ends answered SIP calls that receive no RTP for that long
 ```
 
 The subsystem provides:
