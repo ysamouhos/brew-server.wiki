@@ -38,6 +38,8 @@ enabled = false
 - Log pages (linked from the dashboard): `/calls` (recent calls, 10/page),
   `/sds` (recent SDS, 10/page), `/telemetry-sds` (telemetry SDS log, 5/page),
   `/registrations` (register/deregister/timeout event log)
+- SMS Center queue: `/sms-center` (API `GET /api/sms-center`, admins can
+  `DELETE /api/sms-center/{id}`) — see [SMS Center](SMS-Center)
 - JSON snapshot: `/api/status`
 - Live event WebSocket: `/api/live`
 - Basestation telemetry snapshot: `/api/telemetry` (empty unless the `[telemetry]`

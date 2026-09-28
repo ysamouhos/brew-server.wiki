@@ -37,6 +37,7 @@ Configuration and feature documentation, one page per section/function.
 | [SIP / VoIP](SIP-VoIP) | Extensions, trunks, voice routes, ACELP↔G.711 |
 | [Federation](Federation) | Server-to-server linking |
 | [Basestation locations](Basestation-Locations) | Fixed map markers |
+| [SMS Center](SMS-Center) | Store-and-forward SDS for offline ISSIs (`[sms_center]`) |
 | [APRS](APRS) | Forward MS positions to APRS-IS |
 | [Persistent history](Persistent-History) | The `[storage]` log and `brew-history` tool |
 
