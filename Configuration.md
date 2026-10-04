@@ -18,6 +18,11 @@ crash loop. Because the reload is a full process restart, run under a supervisor
 (systemd, Docker `restart:` policy, etc.) as normal; active connections are
 dropped and clients reconnect.
 
+With [high availability](High-Availability.md) enabled (`[ha]`) the file is
+**not** watched: restarting the Active node is a failover, so saved changes
+are applied only from the dashboard's **Apply saved config** on the High
+Availability page.
+
 ```toml
 listen = "0.0.0.0:9000"
 websocket_path = "/brew/"

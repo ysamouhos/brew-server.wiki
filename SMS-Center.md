@@ -59,6 +59,9 @@ max_attempts = 10                     # 0 = retry until TTL
 4. The destination Basestation answers `SDS_REPORT` → the message is removed.
    No report within `ack_timeout_seconds` → retried by the periodic sweep.
 
+With [high availability](High-Availability.md) the Standby keeps a live copy
+of the Active node's queue, so queued messages survive a failover.
+
 ## Dashboard / API
 
 - Page: `/sms-center` — the current queue.

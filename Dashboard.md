@@ -189,3 +189,9 @@ registrations, the registration event log) is in-memory and resets when the
 BTS's telemetry/control connection restarts; calls, SDS, and the Telemetry SDS
 Log survive a server restart when `[storage]` is enabled (see
 [Persistent history](Persistent-History.md)).
+
+With [high availability](High-Availability.md) enabled, the **High
+Availability** page (`/ha`) shows both nodes and replication, and every page
+header shows this node's role. The dashboard listener also answers an
+unauthenticated `/healthz` (`ok`, or `ok active` / `ok standby` with HA),
+which works on both nodes for health checks.

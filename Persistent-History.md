@@ -24,6 +24,10 @@ channel (`SdsLog`) are also appended to the same log, tagged with the
 reporting station, so the Telemetry SDS Log survives a server restart instead
 of resetting with the BTS's live in-memory state.
 
+With [high availability](High-Availability.md) the Standby keeps a copy of the
+Active node's log (records already present are not added twice), so history
+survives a failover.
+
 Read the log with the bundled `brew-history` tool:
 
 ```bash

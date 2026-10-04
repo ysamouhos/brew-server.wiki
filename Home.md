@@ -40,6 +40,7 @@ Configuration and feature documentation, one page per section/function.
 | [SMS Center](SMS-Center) | Store-and-forward SDS for offline ISSIs (`[sms_center]`) |
 | [APRS](APRS) | Forward MS positions to APRS-IS |
 | [Persistent history](Persistent-History) | The `[storage]` log and `brew-history` tool |
+| [High availability](High-Availability) | Active/standby pair sharing a virtual IP, with replication (`[ha]`) |
 
 ## Operations
 
