@@ -35,4 +35,10 @@ confirmation client-side, since they end the BTS process). `SendSds` /
 `SendRawSdsType4` / `TestCmdB` take a raw hex-encoded payload — this server
 does not encode SDS-TL PDUs for you.
 
+Issuing a command (`POST /api/control/{id}`) is an **admin-only** action: when
+`[dashboard].admins` is set, only those users may use the control panel, and
+in [open dashboard mode](Dashboard#open-read-only-mode) the panel is hidden
+from (and refused to) anyone not signed in as an admin. See the
+[dashboard's privileged-users notes](Dashboard#privileged-admin-users).
+
 > ⚠️ **Reverse-engineered**, like Telemetry: from Basestation v0.4.0 source. Re-verify against your deployed version.

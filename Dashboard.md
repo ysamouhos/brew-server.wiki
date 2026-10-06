@@ -45,7 +45,8 @@ enabled = false
 - Basestation telemetry snapshot: `/api/telemetry` (empty unless the `[telemetry]`
   listener is enabled)
 - Basestation control: `/api/control` (connected station IDs) and
-  `/api/control/{id}` (POST a command; empty/404 unless `[control]` is enabled)
+  `/api/control/{id}` (POST a command — **admin only**; empty/404 unless
+  `[control]` is enabled)
 
 All dashboard routes sit behind optional HTTP **Basic** auth: add entries to
 `[dashboard.users]` to require a username/password (an empty table leaves it
@@ -53,14 +54,20 @@ open). Set `[dashboard.tls]` to serve the dashboard over HTTPS/WSS. The Brew API
 listener (`listen`, normally `:9000`) now serves only `/brew` and `/healthz` —
 the dashboard is no longer mounted there.
 
+By default those credentials are required just to **view** the dashboard. If
+you'd rather let anyone watch it and only require a login for changes, turn on
+[open (read-only) mode](#open-read-only-mode) below.
+
 ### Privileged (admin) users
 
 By default every user in `[dashboard.users]` can do everything, including
-editing server config on `/settings`. Set `[dashboard].admins` to a list of
-usernames (a subset of `[dashboard.users]`'s keys) to split that off: only
-listed users can view or edit `/settings` and its `/api/config/*` endpoints
-(a plain `403`, not a hidden page, for anyone else who tries); every other
-authenticated user still gets full read access to the rest of the dashboard.
+editing server config on `/settings` and issuing Basestation control
+commands. Set `[dashboard].admins` to a list of usernames (a subset of
+`[dashboard.users]`'s keys) to split that off: only listed users can view or
+edit `/settings` and its `/api/config/*` endpoints, and only they can POST to
+`/api/control/{id}` (Ambience Listen, DGNA, kick, restart, …). Anyone else
+gets a plain `403` (not a hidden page) if they try; every other authenticated
+user still gets full read access to the rest of the dashboard.
 
 ```toml
 [dashboard]
@@ -72,15 +79,52 @@ admins = ["admin"]
 ```
 
 Leaving `admins` empty keeps the original all-or-nothing behavior (any
-authenticated user can reach settings). The Settings nav link is hidden
-client-side for non-admin users too (`/api/whoami`), but that's UI
-convenience only — the real enforcement is server-side.
+authenticated user can reach settings and control). The Settings nav link
+and the Basestation Control panel are hidden client-side for non-admin users
+too (`/api/whoami`), but that's UI convenience only — the real enforcement is
+server-side.
 
-### Logged-in user and logout
+### Open (read-only) mode
 
-Every page's header shows the authenticated username next to the "Live"
-status indicator, with a Logout button beside it. Both stay hidden when
-there's no credential (auth disabled, or the browser hasn't sent one yet).
+Set `ui.open = true` under `[dashboard]` to make the dashboard **viewable by
+anyone without logging in**. In this mode it is **read-only** for visitors who
+aren't signed in as an admin — the Settings link and the Basestation Control
+panel are hidden, and their endpoints refuse non-admins — and a **Login**
+button appears in the top-right of every page header. Pressing it prompts for
+admin credentials and, once signed in, unlocks editing and control for that
+browser (a **Logout** button then replaces it).
+
+```toml
+[dashboard]
+realm = "brew-server-dashboard"
+admins = ["admin"]
+
+[dashboard.ui]
+open = true
+
+[dashboard.users]
+"admin" = "change-me-admin"
+```
+
+`ui.open` is independent of `users`/`admins` — those still define *who* the
+admins are; this only decides whether unauthenticated viewing is allowed. With
+`ui.open = false` (the default) the configured `users` must log in just to
+view, the original behavior. (If `[dashboard.users]` is empty, auth is off
+entirely and the dashboard is open *and* editable, with no login needed, in
+either mode.)
+
+### Login and logout
+
+Every page's header shows the signed-in username next to the "Live" status
+indicator, with a **Logout** button beside it. When nobody is signed in, a
+**Login** button appears instead — but only in [open mode](#open-read-only-mode),
+since otherwise the browser's own Basic-auth prompt already handles signing
+in. Both controls stay hidden when auth is disabled entirely.
+
+Login navigates to `/login`, an admin-gated route: reaching it
+unauthenticated triggers the browser's native Basic-auth dialog, and on
+success it bounces you back to the page you came from (local paths only, so
+it can't be turned into an open redirect).
 
 HTTP Basic auth has no real server-side session to end, so Logout uses the
 standard best-effort trick for it: it navigates to the current page with a
