@@ -34,7 +34,11 @@ enabled = false
   behalf by a Basestation, or reachable through a federation peer — tagged
   with which of those it came via), and SIP registrations/trunks. JSON at
   `/api/connections`. This is a live snapshot, distinct from `/registrations`
-  (see the log pages below), which is a historical event log.
+  (see the log pages below), which is a historical event log. Dead
+  connections age out: since 1.17.0 every Brew connection is pinged and closed
+  after `[federation] keepalive_timeout_seconds` (default 45 s) of silence, so
+  a Basestation or Terminal that vanished without a close (NAT/proxy expiry,
+  power loss) no longer lingers here for days.
 - Log pages (linked from the dashboard): `/calls` (recent calls, 10/page),
   `/sds` (recent SDS, 10/page), `/telemetry-sds` (telemetry SDS log, 5/page),
   `/registrations` (register/deregister/timeout event log)

@@ -80,6 +80,9 @@ outbound link is redialled, instead of a half-open link silently swallowing
 calls. Any WebSocket peer answers pings, older brew-server versions included.
 `keepalive_interval_seconds = 0` turns both off.
 
+From 1.17.0 the same keepalive also covers Basestation and Terminal
+connections (see [Dashboard](Dashboard)), so the setting is shared by all links.
+
 **TLS links.** Set `tls = true` on a peer whose `[tls]` is enabled: discovery
 then goes over `https://` and the link over `wss://`. The peer's certificate
 must chain to a CA in `tls_ca_path` (default: the Debian/Ubuntu/Alpine system
