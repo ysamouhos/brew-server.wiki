@@ -26,6 +26,12 @@ Configuration and feature documentation, one page per section/function.
 | [SDS routing](SDS-Routing) | `SHORT_TRANSFER`/`SDS_TRANSFER`/`SDS_REPORT` flow |
 | [Group priority / pre-emption](Group-Priority) | Floor pre-emption rules |
 | [Private/simplex routing](Private-Simplex-Routing) ⚠️ *experimental* | Private-call state machine, Brew↔SIP handoff |
+| [Routing](Routing) | DGNA to several radios, talkgroup pools |
+| [Handover](Handover) | Radios keep group and individual calls when moving between Basestations |
+| [Late entry](Late-Entry) | Join running group calls mid-over |
+| [Roaming](Roaming) | Kick stale registrations on old Basestations |
+| [ISSI blacklist](ISSI-Blacklist) | Bar individual radios |
+| [ISSI allowlist](ISSI-Allowlist) | Closed network: only listed ISSIs may communicate |
 | [Troubleshooting](Troubleshooting) | Registered but no inter-BS calls |
 
 ## Optional subsystems
@@ -36,6 +42,8 @@ Configuration and feature documentation, one page per section/function.
 | [Basestation Control](Basestation-Control) ⚠️ *experimental* | Kick MS, DGNA, live SDS, restart/stop |
 | [SIP / VoIP](SIP-VoIP) | Extensions, trunks, voice routes, ACELP↔G.711 |
 | [Federation](Federation) | Server-to-server linking |
+| [Multi Network](Multi-Network) | Bridge talkgroups, calls and SDS to other Brew networks (`[multi_network]`) |
+| [Brew extensions](Brew-Extensions) | The protocol behind roaming and Multi Network, for other implementers |
 | [Basestation locations](Basestation-Locations) | Fixed map markers |
 | [SMS Center](SMS-Center) | Store-and-forward SDS for offline ISSIs (`[sms_center]`) |
 | [APRS](APRS) | Forward MS positions to APRS-IS |
