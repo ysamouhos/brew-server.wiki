@@ -31,7 +31,7 @@ Configuration and feature documentation, one page per section/function.
 | [Late entry](Late-Entry) | Join running group calls mid-over |
 | [Roaming](Roaming) | Kick stale registrations on old Basestations |
 | [ISSI blacklist](ISSI-Blacklist) | Bar individual radios |
-| [ISSI allowlist](ISSI-Allowlist) (whitelist) | Closed network: only listed ISSIs may communicate |
+| [ISSI allowlist](ISSI-Allowlist) | Closed network: only listed ISSIs may communicate |
 | [Troubleshooting](Troubleshooting) | Registered but no inter-BS calls |
 
 ## Optional subsystems
