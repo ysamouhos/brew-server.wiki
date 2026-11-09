@@ -34,3 +34,22 @@ Read the log with the bundled `brew-history` tool:
 brew-history brew-history.bin            # readable text
 brew-history brew-history.bin --json     # pipe into jq
 ```
+
+## Retention (1.21.0)
+
+The history log is kept small with three `[storage]` settings (0 = no limit):
+
+```toml
+[storage]
+keep_days = 7
+max_calls = 2000
+max_sds   = 2000
+```
+
+- Older entries and those over the limit are dropped at start and once an hour.
+  The log is rewritten; its format is unchanged.
+- The call / SDS totals keep counting dropped entries (`<path>.totals`).
+- Admins can clear all calls or all SDS on the dashboard's Calls / SDS pages;
+  the totals stay.
+- With [high availability](High-Availability.md), a Standby whose copy position
+  no longer fits the rewritten log starts over and skips what it has.

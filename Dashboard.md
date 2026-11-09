@@ -243,3 +243,20 @@ Availability** page (`/ha`) shows both nodes and replication, and every page
 header shows this node's role. The dashboard listener also answers an
 unauthenticated `/healthz` (`ok`, or `ok active` / `ok standby` with HA),
 which works on both nodes for health checks.
+
+## Callsign database (1.21.0)
+
+Directory, Radios tab, off by default. Radios without a Directory name are named
+by their call sign from a list of `ID;CALLSIGN` lines (default: radioid.net
+`dmrid.dat`). Directory names always come first. "Now" fetches the list,
+"Automatic" refreshes it daily at 00:00 UTC; a new list replaces the old one
+(one cache file). Config:
+
+```toml
+[callsign_db]
+enabled = false
+# url, auto, cache
+```
+
+API: `GET /api/callsigns?issi=..`, `GET /api/callsign-db`. The map popup and the
+Overview then show the name or call sign instead of the bare ISSI.
