@@ -5,8 +5,8 @@
 Configuration and feature documentation, one page per section/function.
 
 🏷️ **Current release: 2.0.0**
-📋 **What's new in each release:** [CHANGELOG.md](https://github.com/ysamouhos/brew-server/blob/testing/CHANGELOG.md)
-🚀 **How to build/run the server:** [README.md](https://github.com/ysamouhos/brew-server/blob/testing/README.md)
+📋 **What's new in each release:** [CHANGELOG.md](https://github.com/ysamouhos/brew-server/blob/main/CHANGELOG.md)
+🚀 **How to build/run the server:** [README.md](https://github.com/ysamouhos/brew-server/blob/main/README.md)
 
 ---
 
