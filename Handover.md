@@ -20,10 +20,10 @@ With two or more Basestations that speak the extensions below (FlowStation,
 - shows where every radio is and how it changed cells (Connections page).
 
 Group calls need no help for listeners: a radio that registers on the new
-Basestation joins the running over there by [late entry](Late-Entry).
+Basestation joins the running over there by [late entry](Late-Entry.md).
 
 The messages between Basestation and server are specified in
-[Brew-Extensions.md](Brew-Extensions), for anyone who wants to build them
+[Brew-Extensions.md](Brew-Extensions.md), for anyone who wants to build them
 into another server or Basestation.
 
 ## Requirements
@@ -96,7 +96,7 @@ carrier is in that location area. A "no target" answer carries a `reason`:
 
 ### Roaming kick
 
-With the [roaming kick](Roaming) on, a radio whose change was prepared
+With the [roaming kick](Roaming.md) on, a radio whose change was prepared
 through the server is not kicked: its registration on the new Basestation
 came with the handover, and the old Basestation lets it go by itself. The kick
 is skipped while the handover is in flight and for `kick_delay_ms +

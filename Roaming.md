@@ -47,7 +47,7 @@ With `kick_old_issi = 0` the behaviour is exactly as before.
 
 Announced cell changes, an unannounced change during a call, the cell change
 log and individual calls that follow their radio are described in
-[Handover.md](Handover). The kick skips a radio whose cell change was
+[Handover.md](Handover.md). The kick skips a radio whose cell change was
 prepared through the server (see there).
 
 ## Known limit

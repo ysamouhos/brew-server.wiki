@@ -4,7 +4,7 @@ This document specifies the additions to the Brew protocol that let a radio
 keep its calls when it moves from one Basestation to another. It is written
 for people who build a Brew server or a Basestation other than brew-server
 and FlowStation, and is meant to be enough on its own to implement them.
-Operator documentation is in [Handover.md](Handover).
+Operator documentation is in [Handover.md](Handover.md).
 
 All additions are optional and negotiated. A server or Basestation that does
 not know them never sends or receives any of them, so TetraPack, Brandmeister
@@ -55,7 +55,7 @@ The server adds a response header to the HTTP 101 of a Basestation's
 WebSocket upgrade:
 
 ```
-X-Brew-Extensions: bts-info, handover-v1, ms-cell, ms-moved, ms-reselection, call-restore, call-handoff, cell-directory, group-access, issi-check, mni
+X-Brew-Extensions: bts-info, handover-v1, ms-cell, ms-moved, ms-reselection, call-restore, call-handoff, cell-directory, group-access, issi-check, group-sds, mni
 ```
 
 - Comma separated, names trimmed of spaces, empty names ignored, order
@@ -68,6 +68,10 @@ X-Brew-Extensions: bts-info, handover-v1, ms-cell, ms-moved, ms-reselection, cal
 - A server may offer a subset; each extension below names what it needs.
 - brew-server offers `mni` only while Multi Network is switched on and has
   networks configured.
+- brew-server offers `fleet-control` while its control channel (`[control]`)
+  is on. It is not a Brew message: Fleet Control runs over the control
+  channel, which carries the same offer in its own 101 (section 12c and
+  `docs/Fleet-Control.md`).
 
 ### 3.2 Basestation capability: `capabilities` in `SERVICE_BTS_INFO`
 
@@ -100,12 +104,17 @@ to a Basestation that named the capability in its last `SERVICE_BTS_INFO`
 | `0x1C` | `SERVICE_CALL_NOT_RESTORED` | B → server | `call-restore` | B: `call-restore` |
 | `0x1D` | `SERVICE_CELL_DIRECTORY` | server → Basestation | `cell-directory` | `cell-directory` |
 | `0x1E` | `SERVICE_CALL_HANDOFF` | server → A → server | `call-handoff` | A: `call-handoff` |
-| `0x1F` | `SERVICE_GROUP_ACCESS` | server → Basestation | `group-access` | `group-access` |
+| `0x1F` | `SERVICE_GROUP_ACCESS` | server → Basestation; Terminal or Basestation app → server → it (12.3) | `group-access` | `group-access` |
 | `0x20` | `SERVICE_NETWORKS` | server → Basestation | `mni` | `mni` |
 | `0x21` | `SERVICE_MS_NETWORK` | Basestation → server | `mni` | `mni` |
 | `0x22` | `SERVICE_GROUP_NETWORK` | Basestation → server | `mni` | `mni` |
 | `0x23` | `SERVICE_CALL_NETWORK` | both | `mni` | `mni` |
 | `0x24` | `SERVICE_ISSI_CHECK` | Basestation → server → Basestation | `issi-check` | – |
+| `0x2A` | `SERVICE_EMERGENCY_CLEAR` | server → Terminal app → server (12.4) | `emergency-clear` (Terminal logins only) | – |
+| `0x2B` | `SERVICE_SDS_TIME` | Basestation → server (12j) | `sds-time` | – |
+| `0x2C` | `SERVICE_EMERGENCY_END` | Basestation → server (12k) | `emergency-end` | – |
+| `0x2D` | `SERVICE_STATUS_MSG` | both directions; also Terminal app ↔ server (12l) | `status-msg` | `status-msg` |
+| `0x2E` | `SERVICE_STATUS_LIST` | server → Terminal app (12l) | `status-msg` | – |
 
 A minimal server can implement `bts-info` and `handover-v1` alone (announced
 reselection), and add the others one by one; each is independent except where
@@ -134,7 +143,8 @@ Rules for all messages:
   is logged and dropped without an answer. Every exchange has a timeout on
   the side that waits, so a drop is safe.
 - Only Basestation-mode connections are heard; the same message from a
-  Terminal or Peer connection is ignored.
+  Terminal or Peer connection is ignored (exception: `mni` from a terminal
+  that took up the offer, section 12b.6).
 - Numbers are JSON integers.
 
 | Field | Range | Meaning |
@@ -810,7 +820,11 @@ sends `SUB_REGISTER`, `SUB_REREGISTER` or `SUB_AFFILIATE`, the server adds it
 to every running group call to the ISSI's groups that does not reach it yet,
 and sends it that call's `GROUP_TX` (in the connection's own message layout)
 before any further voice frame. Federation links, the talker's own connection
-and connections already in the call are skipped.
+and connections already in the call are skipped, except a Terminal connection
+whose ISSI joined a group it was not in before: it gets the call's `GROUP_TX`
+again even when it is already in the call (it may have been sent the call
+while not in the group, by broadcast routing or before leaving and rejoining
+the group in the same over, and dropped the header then).
 
 A target Basestation that registers the radio (forward registration, or the
 radio's own registration after an unannounced change) is then in the call
@@ -863,8 +877,14 @@ on calls that stay local to one Basestation.
   `block`: every ISSI but these. An empty `issis` admits everyone.
 - `rx_only` `true`: radios listen only; with `rx_only_issis` empty that is
   every radio, otherwise only the listed ones.
+- `talk_issis` (optional, absent = empty): when not empty, only these ISSIs
+  may talk; every other admitted radio listens. The server sends it with
+  `rx_only` `false`.
+- The server's ISSI groups (named lists of radios in its config) never
+  appear here: the server writes their ISSIs into `issis`, `rx_only_issis`
+  and `talk_issis`.
 - An ISSI may *talk* (start a call on the group, get the floor) when it is
-  admitted and not listen-only.
+  admitted, in `talk_issis` if that list is not empty, and not listen-only.
 - Emergency calls (call priority 15, "pre-emptive priority 4 (Emergency)", table 14.46) always pass.
 - A group without an entry is open.
 - Managed talkgroups (server option): only the listed groups may be used at
@@ -881,7 +901,8 @@ table each time; open groups are left out, so `{"groups":[]}` opens all.
 ```json
 {"groups":[
  {"gssi":2321,"mode":"allow","issis":[2320972,2321100],"rx_only":false,"rx_only_issis":[]},
- {"gssi":9,"mode":"block","issis":[4013],"rx_only":true,"rx_only_issis":[2320972]}]}
+ {"gssi":9,"mode":"block","issis":[4013],"rx_only":true,"rx_only_issis":[2320972]},
+ {"gssi":2324,"mode":"allow","issis":[],"rx_only":false,"rx_only_issis":[],"talk_issis":[2320972,2320973]}]}
 ```
 
 | Field | Required | Meaning |
@@ -889,7 +910,7 @@ table each time; open groups are left out, so `{"groups":[]}` opens all.
 | `groups` | yes | 0 to 4096 entries, sorted by GSSI |
 | `gssi` | yes | 1 to 16777215 |
 | `mode` | no | `allow` (default) or `block` |
-| `issis`, `rx_only_issis` | no | ISSIs, 1 to 16777215 each; absent = empty |
+| `issis`, `rx_only_issis`, `talk_issis` | no | ISSIs, 1 to 16777215 each; absent = empty. `talk_issis` is only sent when not empty; a Basestation that does not know it lets every admitted radio talk locally, and the server still drops the call of a radio that is not listed |
 | `rx_only` | no | default `false` |
 | `managed` | no | `true`: managed talkgroups, only the groups in `listed` may be attached and talked on; absent or `false` = not managed |
 | `listed` | no | with `managed`: the listed GSSIs (1 to 16777215, at most 4096) |
@@ -933,6 +954,96 @@ Basestation:
   14.8.43, table 14.81) and does not grant it the floor.
 - The rules are per group, so a multi-cell Basestation applies them on
   every cell.
+
+### 12.3 Terminals (apps)
+
+A Terminal-mode login (one subscriber, e.g. the TETRA app) can get the
+table for its own ISSI, so it can show which of its groups it may not join
+or only listen to. It enforces nothing; the server refuses as in 12.2.
+
+- brew-server offers `group-access` on the 101 of every Terminal upgrade
+  (`X-Brew-Extensions: group-access`, plus `mni` while Multi
+  Network is on). A terminal that sees no `group-access` sends nothing
+  (TetraPack, older servers).
+- The terminal takes up the offer by sending an empty
+  `SERVICE_GROUP_ACCESS` (`{}`) after its `SUB_REGISTER`.
+- The server answers with `SERVICE_GROUP_ACCESS` and sends it again on every
+  change. Instead of the lists it carries the result of 12.1 for the ISSI(s)
+  registered through that connection, so the terminal learns nothing about
+  other radios:
+
+  ```json
+  {"groups":[{"gssi":2321,"access":"refused"},{"gssi":9,"access":"listen"}]}
+  ```
+
+  `refused`: the terminal may not attach to the group; `listen`: it may
+  listen but not talk. Groups open to it are left out. With managed
+  talkgroups the server adds `"managed":true` and `"listed"` as in 12.2; a
+  group not in `listed` is refused too (groups of a visitor's home network
+  excepted, 12.1).
+- A Basestation login may take up the offer the same way (the app logged in
+  as a Basestation, which has no cells to announce): it gets the verdicts for
+  the ISSIs registered through it, not the lists. A station that announced
+  `group-access` in its `SERVICE_BTS_INFO` gets the whole table (12.2)
+  instead. From a peer the empty message is ignored, and a connection that
+  never sent it gets none.
+
+### 12.4 Emergency clear (`emergency-clear`)
+
+A dispatcher can end the emergency (SOS) of an app from the dashboard. The
+app switches its SOS mode off, shows it and confirms it to the server. It is
+a Brew extension between server and app only: no air-interface content.
+
+| Item | Rule |
+| --- | --- |
+| Name in `X-Brew-Extensions` | `emergency-clear` |
+| Offer | on the 101 of every Terminal upgrade (`group-access[, mni], emergency-clear, status-msg`); never to a Basestation |
+| Acceptance by the app | an empty `SERVICE_EMERGENCY_CLEAR` (`{}`) after its `SUB_REGISTER`. Only then does the server send the message to that connection; the acceptance ends with the connection |
+| Message type | `SERVICE_EMERGENCY_CLEAR` = `0x2A`, class `CLASS_SERVICE` (`0xF4`), NUL-terminated JSON like the other service messages |
+| Server → app | `{"issi":2320997,"by":"dispatch"}`. `issi` is registered over this connection; `by` is a short free text for the display and may be missing |
+| App → server (confirmation) | `{"issi":2320997,"cleared":true}`; `cleared` is `false` when no SOS was active |
+| Unknown fields | ignored on both sides |
+
+What the server does on "End emergency" (`POST /api/emergencies/clear`
+`{"issi":N}`, right "DGNA & Radio actions" sending):
+
+- App that accepted: sends the message above → result `sent`; the answer
+  carries the app's confirmation (`cleared`, waited for up to 3 s).
+- App that did not accept (older or other app): sends nothing → `unsupported`.
+  Such an app may key up again at once; the server does not block it, so a
+  real new emergency is never refused.
+- Radio at a Basestation: `ClearEmergency { issi }` over the control channel
+  to the station it is registered on and to every station reporting an alarm
+  for it → `station` (`no_control` without a control channel).
+- In every case the running emergency calls (priority 15) of the ISSI end:
+  `CALL_GROUP_IDLE` / `CALL_RELEASE` to the other participants with cause 14
+  ("SwMI requested disconnection", TS 100 392-2 V3.10.1 clause 14.8.18).
+- A radio at a Basestation stays in the emergency list after that, marked as
+  ended by dispatch, until its next ordinary call (a `GROUP_TX` or setup
+  with a priority below 15 from its station), until `POST
+  /api/emergencies/dismiss` `{"issi":N}` or 4 hours after its last alarm or
+  emergency call: TS 100 392-2 V3.10.1 has the status "Emergency" (clause
+  14.8.34) and call priority 15 (clause 14.8.12) but no message that takes a
+  radio out of its emergency mode. `GET /api/emergencies` lists it with
+  `"kind":"held"` and `"ended":true|false`; consoles get it in
+  `SERVICE_EMERGENCY` like any other. An over of another radio on the same
+  group with priority 15 is an answer and is not held.
+- With `[emergency] end_text = "de" | "en"` and `sender_issi` set, that radio
+  gets a text message from `sender_issi` (SDS-TL text, protocol identifier
+  0x82, Latin 1, no report asked). Apps get none.
+- With `[emergency] ended_minutes` (1 to 240; 0 = off, the default) a held
+  entry that dispatch ended leaves the list that many minutes after *End
+  emergency* and after its last emergency call: a further emergency call
+  takes `"ended"` back and starts the time over. A new alarm is a new
+  emergency without a run-out.
+- An emergency of a radio behind a federation peer is ended on its own
+  server (`remote`, nothing done); `not_found` when the ISSI is not
+  registered here and has no emergency here.
+
+A `SERVICE_EMERGENCY_CLEAR` from a Basestation or a peer link is ignored, and
+so is a confirmation for an ISSI not registered over that connection. A
+server without the extension (TetraPack, older servers) offers nothing, and
+an app without it behaves as before.
 
 ## 12a. ISSI check (`issi-check`)
 
@@ -1097,6 +1208,236 @@ the parties, each only where it is not the server's own network:
   server would send the call back over the same connection, which a Brew
   server does not do.
 
+### 12b.6 Terminals (apps)
+
+A Terminal-mode login (one subscriber, e.g. the TETRA app) can use the same
+messages for its own ISSI, so an app of another network is a visitor here and
+an app of this network can join groups of a linked network.
+
+- brew-server offers `mni` on the 101 of a Terminal upgrade too, while Multi
+  Network is on (`X-Brew-Extensions: mni`). A terminal that sees
+  no `mni` sends none of these messages (TetraPack, older servers).
+- A terminal has no `SERVICE_BTS_INFO`. It takes up the offer by sending
+  `SERVICE_MS_NETWORK` for its own ISSI right after connecting, before its
+  `SUB_REGISTER`, with its home network; `"mcc":0,"mnc":0` means the server's
+  own network. From then on the server treats the connection like a
+  Basestation with the `mni` capability: it answers with `SERVICE_NETWORKS`
+  (and sends it again on every change), takes `SERVICE_GROUP_NETWORK` and
+  `SERVICE_CALL_NETWORK` from it, and sends it `SERVICE_CALL_NETWORK` before
+  a call of another network's group or an individual call / SDS across
+  networks.
+- A visitor app is registered in its home network and its groups go there
+  (without `SERVICE_GROUP_NETWORK` a group is in its home network). An app of
+  this network names a group of a linked network with
+  `SERVICE_GROUP_NETWORK`; that network's calls on it reach the app with
+  `SERVICE_CALL_NETWORK` first.
+- When the connection closes, its visitor leaves its home network, as with a
+  Basestation that goes away.
+- A terminal that never sent `SERVICE_MS_NETWORK` gets none of these messages,
+  and its `SERVICE_GROUP_NETWORK` / `SERVICE_CALL_NETWORK` are ignored.
+
+## 12j. Time of a late SDS (`sds-time`)
+
+A Basestation may keep text SDS that its radios send towards the network
+while the Brew connection is down, and send them once it is back (FlowStation
+does: text messaging only, protocol identifiers `0x02`, `0x09` and the
+SDS-TRANSFER of `0x82` / `0x89`, ETSI TS 100 392-2 V3.10.1 clauses 29.4.3.8
+and 29.4.3.9; at most 200 messages, none older than 30 minutes). Such an SDS
+goes out like any other (`CALL_STATE_SHORT_TRANSFER`, then the SDS frame), so
+every server takes it.
+
+**Only to a server that offers `sds-time`**, the Basestation sends right
+after the SDS frame:
+
+| | |
+|---|---|
+| Message type | `SERVICE_SDS_TIME` = `0x2B`, class `CLASS_SERVICE` (`0xF4`), NUL-terminated JSON |
+| JSON | `{"uuid":"<session of the SDS>","received_ms":1796565698000}` |
+| `received_ms` | Unix time in milliseconds at which the Basestation received the SDS from the radio |
+
+The server keeps the time with the SDS and shows it in the SDS log (marked
+"late") next to the time the SDS reached it. It takes the message only from
+a Basestation login, for an SDS that reached it within the last minute, and
+only a time before the arrival and at most a day back; the first time named
+for an SDS stays. Routing and delivery of the SDS do not change, and nothing
+is added to the SDS itself. Unknown fields are ignored.
+
+## 12k. Emergency ended at the radio (`emergency-end`)
+
+No ETSI message tells the network that a radio left its emergency mode. What
+the network does see is the end of the emergency call: when the user ends the
+emergency during that call, the radio, as the call owner, releases it with
+U-DISCONNECT, disconnect cause "user requested disconnection" (ETSI
+TS 100 392-2 V3.10.1 clause 14.5.2.3.1; seen on a Motorola MTP6650). Taking
+this as "emergency over" is a choice of this extension, not a rule of the
+standard.
+
+**Only to a server that offers `emergency-end`**, a Basestation sends, when
+the owner of a group call with call priority 15 (clause 14.8.12) releases it
+that way:
+
+| | |
+|---|---|
+| Message type | `SERVICE_EMERGENCY_END` = `0x2C`, class `CLASS_SERVICE` (`0xF4`), NUL-terminated JSON |
+| JSON | `{"issi":2320972}` |
+| `issi` | The radio whose user ended the emergency |
+
+The call itself ends as always (`CALL_GROUP_IDLE`), so a server without the
+extension misses nothing it had before. This server takes the message only
+from a Basestation login and only for an ISSI registered over that
+connection, and then drops the held emergency of that radio (12.4) at once.
+A new emergency status or emergency call of the radio is a new emergency.
+Unknown fields are ignored.
+
+## 12l. Pre-coded status (`status-msg`)
+
+A radio sends a pre-coded status as U-STATUS and receives one as D-STATUS
+(ETSI TS 100 392-2 V3.10.1 clauses 14.7.2.7 and 14.7.1.11; the values are
+in clause 14.8.34, table 14.72). Brew carries it as an SDS of 16 bits, which cannot be told
+from 16 bits of user defined data, so the receiving Basestation sent it to
+the radio as D-SDS-DATA. With `status-msg` the status is named:
+
+| | |
+|---|---|
+| Message type | `SERVICE_STATUS_MSG` = `0x2D`, class `CLASS_SERVICE` (`0xF4`), NUL-terminated JSON |
+| JSON | `{"uuid":"…","status":33281,"acked":false}` |
+| `uuid` | The uuid of the `SHORT_TRANSFER` / `SDS_TRANSFER` pair that follows |
+| `status` | The pre-coded status, the same 16 bits the SDS carries |
+| `acked` | `true`: the sender already had the network's answer (below); nobody answers again |
+
+It is sent **right before** the `SHORT_TRANSFER` of the same uuid, by a
+Basestation only to a server that offers `status-msg`, and by the server only
+to a Basestation that names `status-msg` in its `SERVICE_BTS_INFO`
+capabilities. The SDS itself is unchanged, so everything without the
+extension sees what it saw before. A Basestation that gets the message sends
+the SDS as D-STATUS, to a radio or to the members of a group. The server
+takes it only from a Basestation login, drops one whose SDS does not follow
+within 30 s or whose 16 bits differ, and does not keep a named status in the
+SMS Center (a status says what is true now). Unknown fields are ignored.
+
+**The answer.** ETSI has no acknowledgement for a status. The TETRA
+Interoperability Profile (TCCA TTR 001-01 V7.0.0 clause 11.2, table 11)
+reserves status values for it, sent as an ordinary status from the called
+address back to the sender; clause 11.3 leaves it to the network, except
+for the emergency request, which is answered. Of these, two are used:
+
+| Value | Meaning | When |
+|---|---|---|
+| `0xFE00` | General status acknowledgement | the called radio acknowledged the D-STATUS on layer 2; at once for a group and for the emergency request |
+| `0xFE05` | Destination not reachable | no route, or the radio did not acknowledge |
+
+Both sides answer only with their switch on (`[status] ack`, on by
+default, off in the first releases; a radio that does not know the values
+may show them as an incoming status, then switch it off). For a status to a radio the Basestation that delivers it answers,
+after the layer 2 result; for a group and for the emergency request the
+Basestation of the sender answers and sets `acked`. The server answers for
+its own addresses (`[status] sender_issi`, `dispatch_issis`), and with
+`0xFE05` when it can hand the status to nobody. Values `0xFE00` to `0xFE1F`
+and SDS-TL short reports (`0x7C00` to `0x7FFF`) are never answered.
+A status never crosses a Multi Network link (12b, docs/Multi-Network.md).
+
+**Apps (Terminal logins).** The server offers `status-msg` on the 101 of a
+Terminal upgrade too. An app has no `SERVICE_BTS_INFO`; it accepts the offer
+by sending `SERVICE_STATUS_MSG` with an empty object (`{}`) once after its
+login, like `emergency-clear` (12.4). From then on it gets the message in
+front of every status sent to its ISSI or to a group it is in, and it names
+a status it sends the same way (message, then `SHORT_TRANSFER`, then the
+16 bit `SDS_TRANSFER`), so the radio's Basestation sends D-STATUS. Answers
+(`0xFE00`, `0xFE05`) reach it as a status from the called address. Nobody
+answers a radio for the app: an app that wants to acknowledge sends status
+`0xFE00` back itself (the called party may, TTR 001-01 clause 11.2). An
+app that did not accept gets and sends the plain 16 bits, as before, and a
+`SERVICE_STATUS_MSG` from it is ignored.
+
+**The list for apps.** An app that accepted gets the network's status list,
+right after its accept and again whenever the list or the addresses change:
+
+| | |
+|---|---|
+| Message type | `SERVICE_STATUS_LIST` = `0x2E`, class `CLASS_SERVICE` (`0xF4`), NUL-terminated JSON |
+| JSON | `{"list":[{"value":32769,"name":"Available","color":"green"}],"dispatch":[9001,9000]}` |
+| `list` | Every named status: `value` (`0x8000` to `0xEFFF`), `name` (up to 40 characters), `color` (`none`, `green`, `blue`, `yellow`, `red`) |
+| `dispatch` | The addresses the server takes a status for (`dispatch_issis`, then `sender_issi`); may be empty |
+
+Each message replaces the list the app had. Sending the accept (`{}`) again
+brings the list again. Basestations and apps that did not accept never get
+it. Unknown fields are ignored.
+
+The server's status list (`[[status.list]]`, Status page) names the
+user values `0x8000` to `0xEFFF` (table 11) for the dashboard and the apps;
+it is not part of the protocol.
+
+**A status from the server (dispatch assigns a status).** A status sent
+from the dashboard goes out from `sender_issi` like any other status
+(marker, header, 16 bits). It is a message to the radio. Once the radio's
+side answers `0xFE00` to `sender_issi`, the server takes that status as the
+radio's own from then on (last status, map, history, marked *assigned*): a
+Basestation answers when the radio acknowledged the D-STATUS on layer 2 and
+its `[status] ack` is on, an app answers itself. No answer or an error code
+changes nothing. An app that takes over such a status as its own shows it
+and answers `0xFE00`; it does not need to send the status again.
+
+For such a status with a user value (`0x8000` to `0xEFFF`) the marker
+carries one more field, `"assign": true`:
+`{"uuid":"…","status":33281,"acked":false,"assign":true}`. It says that
+dispatch means the status as the new status of who gets it. Only the
+server's own sender sets it; the field of a Basestation or an app is dropped
+on the way. Without the field it is `false`. A Basestation ignores it.
+
+**To a group.** Nobody answers a status to a group (TTR 001-01 clause 11.3),
+so the server does not wait: for every app (Terminal login that accepted
+`status-msg`) with a radio on that group it notes the status as that radio's
+own at once (last status, map, history, marked *assigned*). The app takes it
+over when the marker says `"assign": true` and sends no `0xFE00`. An app
+gets the marker for every group it is affiliated to; the server does not
+know which one is selected. Radios at a Basestation keep their own status,
+and so does an app that did not accept the extension. A status to a group
+from anybody else (a radio, an app, also under a dispatch address) is shown
+and changes nobody's status.
+
+## 12c. Fleet Control (`fleet-control`)
+
+Not a Brew message type. A server that offers `fleet-control` lets
+Basestations be managed over the Basestation control channel (WebSocket,
+subprotocol `bluestation-control-v1`): `StationHello`, `CommandResult` and
+the Fleet Control commands. The offer on the Brew connection only tells the
+Basestation to show its local switch; the station acts on the offer in the
+control channel's 101. Full protocol: `docs/Fleet-Control.md`.
+
+## 12d. Group SDS between Basestations (`group-sds`)
+
+No message of its own. An SDS travels as in the base protocol:
+`CALL_STATE_SHORT_TRANSFER` (source, destination) followed by
+`FRAME_TYPE_SDS_TRANSFER` with the same session UUID, answered with
+`FRAME_TYPE_SDS_REPORT`.
+
+Without the extension a Basestation sends the server an SDS addressed to a
+talkgroup only when it has no radio of that group itself, so the group's
+radios on other Basestations never get it.
+
+A server that offers `group-sds` states that it passes an SDS for a GSSI to
+every other Basestation with radios affiliated to that GSSI (never back to
+the sender). Towards such a server a Basestation:
+
+- also sends the server, once, a group SDS that it delivered to its own
+  radios (subject to its own switches: SDS over Brew on, the GSSI routed to
+  Brew, not a local-only range);
+- must not send the server an SDS that came from the server.
+
+Independently of the offer a Basestation should accept an SDS for a GSSI
+from the server when it has radios of that group, send it on air addressed
+to the GSSI (D-SDS-DATA, TS 100 392-2 clause 14.7.1.10) and answer with
+`SDS_REPORT` status 0; with no radio of the group it drops it without a
+report. The server gets one report per Basestation and keeps the session
+until its timeout.
+
+A Basestation that follows this names `group-sds` in the `capabilities` of
+its `SERVICE_BTS_INFO` (section 3.2). The server does not depend on it; it
+only shows it (dashboard, capabilities of a station), so an operator sees
+which stations take group SDS. A Basestation that does not know the
+extension behaves as before: it keeps group SDS local and drops one from
+the server.
+
 ## 13. Implementation checklist
 
 Server:
@@ -1123,6 +1464,15 @@ Server:
 - [ ] Optional: `mni` (12b): visitor table, home registration, group calls
       both ways with `SERVICE_CALL_NETWORK`, individual calls and SDS by
       `calling` / `called`.
+- [ ] Optional: `emergency-clear` (12.4): offer it to Terminal logins, keep
+      who accepted, send `SERVICE_EMERGENCY_CLEAR` only to those, end the
+      ISSI's emergency calls with cause 14.
+
+Terminal app:
+
+- [ ] Optional: `emergency-clear` (12.4): accept with `{}` after
+      `SUB_REGISTER` when offered; on a message for the own ISSI switch SOS
+      off, release PTT, show it, answer with `{"issi":N,"cleared":bool}`.
 
 Basestation:
 

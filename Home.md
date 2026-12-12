@@ -4,6 +4,7 @@
 
 Configuration and feature documentation, one page per section/function.
 
+🏷️ **Current release: 2.0.0**
 📋 **What's new in each release:** [CHANGELOG.md](https://github.com/ysamouhos/brew-server/blob/testing/CHANGELOG.md)
 🚀 **How to build/run the server:** [README.md](https://github.com/ysamouhos/brew-server/blob/testing/README.md)
 
@@ -55,4 +56,7 @@ Configuration and feature documentation, one page per section/function.
 | Page | What's in it |
 |---|---|
 | [Web monitoring dashboard](Dashboard) | Live pages, position mapping, auth/HTTPS |
+| [Dashboard users](Dashboard-Users) | Logins and roles for the dashboard |
+| [Fleet Control](Fleet-Control) | Managing and updating Basestations |
+| [Parrot](Parrot) | Echo test talkgroup |
 | [Security](Security) | Scope, auth, what this server is not |
