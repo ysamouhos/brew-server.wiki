@@ -69,3 +69,8 @@ Store-and-forward SDS for offline subscribers is configured under
 The `[dashboard]` block controls the monitoring UI on its own port, separate
 from the Brew API above — see [Web monitoring dashboard](Dashboard.md) for auth and TLS
 details. Use a different username/password for each Basestation. The Brew username is an HTTP Digest identity that must be **numeric and at most 7 digits** (a connection presenting a longer or non-numeric username is refused); it does not have to equal a radio ISSI, though a numeric site identity is convenient.
+
+## Stun list
+
+`[ms_disable] path` (default `ms-disable.json`) is the file of stunned radios,
+written by the dashboard. See [Stun and unstun](Stun-Unstun).
